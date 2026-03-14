@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: submissions
+    // Fields:
+    //   - senderName: string (required, 1-100 chars)
+    //   - amount: number (required, positive)
+    //   - paymentMethod: string (required, 'bkash' or 'nagad')
+    //   - transactionId: string (required, 1-50 chars)
+    //   - message: string (optional, 0-500 chars)
+    //   - status: string (required, 'pending', 'approved', 'rejected')
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: settings
+    // Fields:
+    //   - bkashNumber: string
+    //   - nagadNumber: string
+    //   - heroTitle: string
+    //   - heroSubtitle: string
+    //   - aboutText: string
+    //   - profilePhotoUrl: string
+    //
+    // Collection: admins
+    // Fields:
+    //   - email: string
+    //   - role: string ('admin')
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin' ||
+        (request.auth.token.email == "omaerabdullahrahim@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll(['senderName', 'amount', 'paymentMethod', 'transactionId', 'status', 'createdAt']) &&
+             data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 100 &&
+             data.amount is number && data.amount > 0 &&
+             data.paymentMethod in ['bkash', 'nagad'] &&
+             data.transactionId is string && data.transactionId.size() > 0 && data.transactionId.size() <= 50 &&
+             (!('message' in data) || (data.message is string && data.message.size() <= 500)) &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.createdAt is timestamp;
+    }
+
+    // Rules for Submissions
+    match /submissions/{submissionId} {
+      allow read: if isAdmin() || resource.data.status == 'approved';
+      allow create: if isValidSubmission(request.resource.data) && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // Rules for Settings
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Rules for Admins
+    match /admins/{adminId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == adminId || 
+        (resource != null && resource.data.email == request.auth.token.email) || 
+        isAdmin()
+      );
+      allow write: if isAdmin();
+    }
+  }
+}

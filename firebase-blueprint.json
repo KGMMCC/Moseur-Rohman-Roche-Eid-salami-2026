@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "SalamiSubmission": {
+      "title": "Salami Submission",
+      "description": "A record of an Eid Salami sent to Siam.",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "description": "Name of the person who sent the salami." },
+        "amount": { "type": "number", "description": "Amount of salami sent." },
+        "paymentMethod": { "type": "string", "enum": ["bkash", "nagad"], "description": "Method used for payment." },
+        "transactionId": { "type": "string", "description": "Transaction ID from the payment provider." },
+        "message": { "type": "string", "description": "A short message from the sender." },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "description": "Status of the submission." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the submission was made." }
+      },
+      "required": ["senderName", "amount", "paymentMethod", "transactionId", "status", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "App Settings",
+      "description": "Global settings for the application managed by the admin.",
+      "type": "object",
+      "properties": {
+        "bkashNumber": { "type": "string", "description": "bKash personal number." },
+        "nagadNumber": { "type": "string", "description": "Nagad personal number." },
+        "heroTitle": { "type": "string", "description": "Title text for the hero section." },
+        "heroSubtitle": { "type": "string", "description": "Subtitle text for the hero section." },
+        "aboutText": { "type": "string", "description": "Text for the about section." },
+        "profilePhotoUrl": { "type": "string", "description": "URL for Siam's profile photo." }
+      }
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Users with administrative privileges.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "description": "Email of the admin." },
+        "role": { "type": "string", "enum": ["admin"], "description": "Role of the user." }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "submissions": {
+      "schema": "SalamiSubmission",
+      "description": "Collection of all salami submissions."
+    },
+    "settings": {
+      "schema": "AppSettings",
+      "description": "Global app configuration."
+    },
+    "admins": {
+      "schema": "AdminUser",
+      "description": "List of authorized administrators."
+    }
+  }
+}
